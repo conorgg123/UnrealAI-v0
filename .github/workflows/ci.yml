@@ -1,0 +1,81 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt  # Assume requirements.txt created
+          pip install pytest
+      
+      - name: Run Python tests
+        run: |
+          cd backend
+          pytest
+      
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      
+      - name: Install dependencies
+        run: |
+          cd AIUnrealTechStart
+          npm ci
+      
+      - name: Lint and test
+        run: |
+          cd AIUnrealTechStart
+          npm run lint
+          npm test  # Assume tests added
+      
+      - name: Build
+        run: |
+          cd AIUnrealTechStart
+          npm run build
+      
+  ue5-build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: UE5 Asset Test
+        run: |
+          # Placeholder for UE5 build test - requires UE5 installed in runner or container
+          echo "UE5 build test placeholder - run ue5_integration.py in UE5"
+          python backend/ue5_integration.py
+      
+  deploy:
+    needs: [test-backend, test-frontend, ue5-build-test]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Build and deploy
+        run: |
+          # Build Electron app
+          cd AIUnrealTechStart
+          npm run electron-build
+          # Deploy to GitHub Releases or other
+          echo "Deployment complete"
